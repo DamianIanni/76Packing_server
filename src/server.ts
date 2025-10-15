@@ -23,17 +23,13 @@ import { ServiceAccount } from "firebase-admin";
 
 let serviceAccount: ServiceAccount;
 
+const firebaseCredentials = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+
 try {
-  const secretPath = "/etc/secrets/FIREBASE_SERVICE_ACCOUNT_KEY";
-  if (fs.existsSync("/etc/secrets")) {
-    console.log("🧾 Secret files disponibles:", fs.readdirSync("/etc/secrets"));
-  }
-  // console.log("📂 Verificando existencia de:", secretPath);
-  // console.log("🧾 Archivos en /run/secrets/:", fs.readdirSync("/run/secrets/"));
-  if (fs.existsSync(secretPath)) {
-    console.log("✅ Usando secret file de Render");
-    const fileContent = fs.readFileSync(secretPath, "utf8");
-    serviceAccount = JSON.parse(fileContent);
+  // 1. Lógica para Railway (lee la variable de entorno)
+  if (firebaseCredentials) {
+    console.log("✅ Usando variable de entorno de Railway");
+    serviceAccount = JSON.parse(firebaseCredentials);
   } else {
     console.log("🛠️ Usando archivo local firebaseServiceAccountKey.json");
     const localPath = path.resolve(
@@ -43,9 +39,36 @@ try {
     serviceAccount = JSON.parse(fs.readFileSync(localPath, "utf8"));
   }
 } catch (err) {
-  console.error("❌ Error cargando el archivo de Firebase:", err);
-  process.exit(1);
+  console.error(
+    "❌ Error crítico al cargar las credenciales de Firebase:",
+    err
+  );
+  process.exit(1); // Detiene la aplicación si no puede cargar las credenciales
 }
+
+// try {
+//   const secretPath = "/etc/secrets/FIREBASE_SERVICE_ACCOUNT_KEY";
+//   if (fs.existsSync("/etc/secrets")) {
+//     console.log("🧾 Secret files disponibles:", fs.readdirSync("/etc/secrets"));
+//   }
+//   // console.log("📂 Verificando existencia de:", secretPath);
+//   // console.log("🧾 Archivos en /run/secrets/:", fs.readdirSync("/run/secrets/"));
+//   if (fs.existsSync(secretPath)) {
+//     console.log("✅ Usando secret file de Render");
+//     const fileContent = fs.readFileSync(secretPath, "utf8");
+//     serviceAccount = JSON.parse(fileContent);
+//   } else {
+//     console.log("🛠️ Usando archivo local firebaseServiceAccountKey.json");
+//     const localPath = path.resolve(
+//       __dirname,
+//       "./firebaseServiceAccountKey.json"
+//     );
+//     serviceAccount = JSON.parse(fs.readFileSync(localPath, "utf8"));
+//   }
+// } catch (err) {
+//   console.error("❌ Error cargando el archivo de Firebase:", err);
+//   process.exit(1);
+// }
 
 // console.log("🔑 OR_API_KEY:", process.env.OR_API_KEY);
 const app = express();
